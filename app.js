@@ -16,19 +16,20 @@
   const colours = d => `--c:${t(d.light)};--d:${t(d.dark)}`;
 
   /* ============ THE DISCS ============
-     Three layers: bare metal (still), printed picture (turns), light (still).
-     The picture of each page is img/disc-<page>.webp                        */
+     Two layers: the printed picture (turns) and, above it, metal and light (still).
+     The picture of each page is img/disc-<page>.webp. Tiny discs use img/mini-<page>.webp */
   let uid = 0;
+  const mini = d => `<span class="disc"><img src="img/mini-${t(d.page)}.webp" alt="" decoding="async"></span>`;
   const disc = (d, cls = "", words = L[d.page]) => {
     const id = "d" + uid++, title = t(words).toUpperCase(), n = DISCS.findIndex(x => x.page === d.page) + 1;
     const big = Math.min(23, 440 / (raw(words).length * .95));
-    return `<span class="disc"><img src="img/disc-metal.webp" alt=""><svg class="${cls}" viewBox="0 0 400 400" aria-hidden="true">
+    return `<span class="disc"><svg class="${cls}" viewBox="0 0 400 400" aria-hidden="true">
       <defs><path id="${id}a" d="M33 200a167 167 0 01334 0"/><path id="${id}b" d="M20 200a180 180 0 00360 0"/></defs>
       <image href="img/disc-${t(d.page)}.webp" width="400" height="400"/>
       <g text-anchor="middle" fill="#fff" stroke="#06104a" stroke-linejoin="round" paint-order="stroke" font-family="Michroma, sans-serif">
       <text font-size="${big}" stroke-width="5" letter-spacing="1"><textPath href="#${id}a" startOffset="50%">${title}</textPath></text>
       <text font-size="9" stroke-width="3" letter-spacing="1.500"><textPath href="#${id}b" startOffset="50%">${t(SITE.name).toUpperCase()} &#8226; DISC ${n}/${N} &#8226; EN/FR</textPath></text></g>
-      </svg><img src="img/disc-light.webp" alt=""></span>`;
+      </svg><img src="img/disc-top.webp" alt=""></span>`;
   };
 
   /* ============ DIAGRAMS (their content is in diagrams.js) ============ */
@@ -66,7 +67,7 @@
     projects: () => `<div class="cases">${SITE.projects.map((p, i) => {
       const d = DISCS[(i * 2 + 1) % N];   /* each case borrows the colours of a disc */
       return `<article class="case" style="${colours(d)}"><div class="cover">${DIAGRAMS[p.diagram] ? diagram(p.diagram) : disc(d, "", p.title)}</div>
-        <div><div class="case-top">${disc(d, "", " ")}<div><h3>${t(p.title)}</h3><span>${t(p.date)}</span></div></div><p>${t(p.text)}</p>${out(p.link, L.visit)}
+        <div><div class="case-top">${mini(d)}<div><h3>${t(p.title)}</h3><span>${t(p.date)}</span></div></div><p>${t(p.text)}</p>${out(p.link, L.visit)}
         <div class="used"><b>${t(L.toolsUsed)}</b>${tags(p.tags)}</div></div></article>`; }).join("")}</div>`,
 
     skills: () => `<div class="jump">${SITE.skills.map((s, i) => `<button type="button" data-jump="${i}">${icon(s.icon)}${t(s.title)}</button>`).join("")}</div>` +
@@ -102,6 +103,8 @@
       <ul class="figures">${each(d.figures, f => `<li><b>${t(f[0])}</b><span>${t(f[1])}</span></li>`)}</ul></div>
       <div class="win"><div class="strip" aria-hidden="true"><b>${t(L[d.page])}</b><i></i></div><div class="screen">${pages[d.page]()}</div></div></div></section>`;
 
+  /* drawings that are off the screen stop moving until they come back */
+  const watcher = window.IntersectionObserver && new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle("asleep", !e.isIntersecting)), { rootMargin: "80px" });
   const drawPage = () => {
     const i = DISCS.findIndex(d => d.page === view), box = $("#page");
     box.className = view === "all" ? "all" : "";
@@ -111,9 +114,10 @@
     } else {
       const a = DISCS[(i + N - 1) % N], b = DISCS[(i + 1) % N];
       box.innerHTML = `<nav id="progress" class="gutter" aria-label="${t(L.menu)}"><b>${t(L.step)} ${i + 1}/${N}</b>${DISCS.map((d, k) => `<a href="#${d.page}" class="${k <= i ? "done" : ""}" style="${colours(DISCS[i])}" aria-label="${t(L[d.page])}"><i></i></a>`).join("")}</nav>` + sheet(DISCS[i], "h1") + `<nav id="pager" class="gutter">
-        <a href="#${a.page}">${disc(a)}<span>${t(L[a.page])}</span></a><a class="btn alt" href="#menu">${t(L.eject)}</a>
-        <a href="#${b.page}">${disc(b)}<span>${t(L.nextPage)} ${t(L[b.page])}</span></a></nav>`;
+        <a href="#${a.page}">${mini(a)}<span>${t(L[a.page])}</span></a><a class="btn alt" href="#menu">${t(L.eject)}</a>
+        <a href="#${b.page}">${mini(b)}<span>${t(L.nextPage)} ${t(L[b.page])}</span></a></nav>`;
     }
+    watcher?.disconnect(); box.querySelectorAll(".diagram, .emblem").forEach(e => watcher?.observe(e));
     box.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => box.querySelector("#group-" + b.dataset.jump).scrollIntoView({ behavior: calm ? "auto" : "smooth" }));
     const copy = $("#copy");
     if (copy) copy.onclick = async () => {
@@ -164,66 +168,173 @@
   const spinTo = n => { if (load || n === target) return; target = n; sounds.tick(); caption(); };
   const spinToDisc = i => { let k = mod(i - target); if (k > N / 2) k -= N; spinTo(target + k); };
 
-  const measure = () => {
-    const r = stage.getBoundingClientRect(), c = $("#console").getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 1.5);
-    if (!r.width) return;
-    size = Math.min(r.height, r.width * (W < 700 ? .74 : .64), 440);
-    stage.style.setProperty("--size", size + "px");
-    well = { y: c.top + c.height * .31 - r.top - r.height / 2, w: c.width * .46 };
-    W = innerWidth; H = innerHeight; sky.width = W * k; sky.height = H * k; pen.setTransform(k, 0, 0, k, 0, 0);
+  /* ---- speed: the background adapts to the computer ----
+     tier 0: every frame. tier 1: every other frame. tier 2: every third frame, slightly lower resolution.
+     Everybody starts at 1. Fast computers move up, slow ones move down; the discs always get every frame. */
+  let sheets = {};                                                   /* disc pictures already resized for this screen */
+  let tier = 1, locked = false, count = 0, slow = 0, seen = 0, oldTier = 1;
+  const judge = gap => {
+    seen++; if (gap > 24) slow++;
+    if (seen < 90) return;
+    const share = slow / seen; seen = slow = 0;
+    if (share > .25 && tier < 2) { tier++; locked = true; } else if (share < .03 && tier === 1 && !locked) tier = 0;
+    if ((tier === 2) !== (oldTier === 2)) resizeSky();
+    oldTier = tier;
   };
 
-  /* the background: deep blue light, instrument rings and floating glass cubes */
+  /* the background canvas covers only what is visible between the two side panels */
+  const back = $("#glow"), wash = back.getContext("2d"), bar = $("#bar"), lamp = $("#lamp"), eq = $("#eq"), eqPen = eq.getContext("2d");
+  let skyX = 0, skyW = 1, stageW = 1, barW = 1, dirty = true, word = null, wordKey = "", rim = null, stripe = null, stripeKey = "";
+  const resizeSky = () => {
+    const k = Math.min(devicePixelRatio || 1, 1.5) * (tier === 2 ? .75 : 1);
+    sky.width = Math.round(skyW * k); sky.height = Math.round(H * k); pen.setTransform(k, 0, 0, k, -skyX * k, 0); wordKey = "";
+  };
+  const measure = () => {
+    const r = stage.getBoundingClientRect(), c = $("#console").getBoundingClientRect(), p = $("#popup").getBoundingClientRect(), q = $("#player").getBoundingClientRect();
+    if (!r.width) return;
+    size = Math.min(r.height, r.width * (innerWidth < 700 ? .74 : .64), 440); size = Math.floor(size / 2) * 2;
+    stage.style.setProperty("--size", size + "px");
+    well = { y: c.top + c.height * .31 - r.top - r.height / 2, w: c.width * .46 };
+    W = innerWidth; H = innerHeight; stageW = stage.clientWidth;
+    skyX = p.width ? Math.floor(p.right - 24) : 0; skyW = p.width ? Math.ceil(q.left + 24) - skyX : W;
+    sky.style.left = skyX + "px"; sky.style.width = skyW + "px";
+    back.width = Math.ceil(W / 8); back.height = Math.ceil(H / 8); dirty = true;
+    sheets = {};
+    const e = eq.getBoundingClientRect(); eq.width = Math.max(1, Math.round(e.width)); eq.height = 26;
+    resizeSky();
+  };
+
+  const rgba = (c, o) => `rgba(${c.map(Math.round)},${o})`;
+  /* soft light in the colour of the disc: redrawn only while the colour is changing */
+  const drawGlow = () => {
+    const d = DISCS[mod(target)], a = rgb(d.light), b = rgb(d.dark);
+    if (!dirty && a.every((v, i) => Math.abs(v - glow[i]) < .6) && b.every((v, i) => Math.abs(v - deep[i]) < .6)) return;
+    dirty = false;
+    const step = 1 - Math.pow(.95, [1, 2, 3][tier]);
+    glow = glow.map((v, i) => v + (a[i] - v) * step); deep = deep.map((v, i) => v + (b[i] - v) * step);
+    const w = back.width, h = back.height, base = wash.createLinearGradient(0, 0, 0, h);
+    base.addColorStop(0, "#050c34"); base.addColorStop(.5, "#0e2c96"); base.addColorStop(1, "#040a2c");
+    wash.fillStyle = base; wash.fillRect(0, 0, w, h);
+    const g = wash.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.max(w, h) * .5);
+    g.addColorStop(0, rgba(glow, .5)); g.addColorStop(.3, rgba(deep, .6)); g.addColorStop(1, rgba(deep, 0));
+    wash.fillStyle = g; wash.fillRect(0, 0, w, h);
+  };
+
+  /* rays, giant type, instrument rings and floating glass cubes */
   const cubes = Array.from({ length: 6 }, (_, i) => ({ x: (i * .381 + .06) % 1, y: (i * .618 + .1) % 1, z: .35 + (i * .27) % .65, r: i * 1.3 }));
   const corners = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
   const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]];
+  const faceInk = faces.map((f, k) => `rgba(${k % 2 ? "120,200,255" : "230,245,255"},${.07 + .05 * (k % 3)})`);
+  const ringInk = [0, 1, 2, 3].map(i => `rgba(215,236,255,${.34 - i * .06})`), ringW = [7, 1.5, 12, 2], solid = [], dash = [3, 9];
+  /* the giant word is painted once, then only slid sideways */
+  const makeWord = tall => {
+    const text = raw(L[DISCS[mod(target)].page]).toUpperCase() + "  ", key = text + tall + sky.width; if (key === wordKey) return;
+    wordKey = key; const k = sky.height / H, c = document.createElement("canvas"), p = c.getContext("2d"), font = `${tall}px Michroma, sans-serif`;
+    p.font = font; const one = p.measureText(text).width;
+    c.width = Math.ceil(one * k); c.height = Math.ceil(tall * 1.3 * k); p.setTransform(k, 0, 0, k, 0, 0);
+    p.font = font; p.textBaseline = "middle"; p.fillStyle = "rgba(200,228,255,.035)"; p.fillText(text, 0, tall * .65);
+    word = { c, one, h: tall * 1.3 };
+  };
   const drawSky = time => {
-    const d = DISCS[mod(target)], a = rgb(d.light), b = rgb(d.dark);
-    glow = glow.map((v, i) => v + (a[i] - v) * .05); deep = deep.map((v, i) => v + (b[i] - v) * .05);
-    const col = (c, o) => `rgba(${c.map(Math.round)},${o})`, cx = W / 2, cy = H * .42, far = Math.max(W, H);
-    const base = pen.createLinearGradient(0, 0, 0, H);
-    base.addColorStop(0, "#050c34"); base.addColorStop(.5, "#0e2c96"); base.addColorStop(1, "#040a2c");
-    pen.fillStyle = base; pen.fillRect(0, 0, W, H);
-    const g = pen.createRadialGradient(cx, cy, 0, cx, cy, far * .5);
-    g.addColorStop(0, col(glow, .5)); g.addColorStop(.3, col(deep, .6)); g.addColorStop(1, col(deep, 0));
-    pen.fillStyle = g; pen.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H * .42, far = Math.max(W, H), small = W < 800, endX = skyX + skyW;
+    pen.clearRect(skyX, 0, skyW, H);
+    pen.beginPath();
     for (let i = 0; i < 18; i++) {                                   /* rays */
       const w = .018 + .03 * ((i * 5) % 7) / 7, q = i * .349 + time * .025;
-      pen.beginPath(); pen.moveTo(cx, cy); pen.lineTo(cx + Math.cos(q - w) * far, cy + Math.sin(q - w) * far); pen.lineTo(cx + Math.cos(q + w) * far, cy + Math.sin(q + w) * far);
-      pen.fillStyle = "rgba(190,225,255,.07)"; pen.fill();
+      pen.moveTo(cx, cy); pen.lineTo(cx + Math.cos(q - w) * far, cy + Math.sin(q - w) * far); pen.lineTo(cx + Math.cos(q + w) * far, cy + Math.sin(q + w) * far); pen.closePath();
     }
-    const word = (raw(L[d.page]).toUpperCase() + "  ").repeat(8), tall = Math.max(64, W * .085);   /* giant repeating type */
-    pen.font = `${tall}px Michroma, sans-serif`; pen.textBaseline = "middle"; pen.fillStyle = "rgba(200,228,255,.035)";
-    for (let i = 0; i < 5; i++) pen.fillText(word, (i % 2 ? -1 : 0) * tall * 4 - ((time * (i % 2 ? -9 : 12)) % (tall * 2)) - tall * 2, H * .12 + i * tall * 1.06);
+    pen.fillStyle = "rgba(190,225,255,.07)"; pen.fill();
+    const tall = Math.max(64, W * .085); makeWord(tall);
+    for (let i = 0; i < 5; i++) {
+      let x = (i % 2 ? -1 : 0) * tall * 4 - ((time * (i % 2 ? -9 : 12)) % word.one) - word.one; const y = H * .12 + i * tall * 1.06 - word.h / 2;
+      while (x + word.one < skyX) x += word.one;
+      for (; x < endX; x += word.one) pen.drawImage(word.c, x, y, word.one, word.h);
+    }
     for (let i = 0; i < 4; i++) {                                    /* rings */
       const r = size * (.6 + i * .17), q = time * (i % 2 ? -.18 : .13) + i;
-      pen.lineWidth = [7, 1.5, 12, 2][i]; pen.setLineDash(i === 2 ? [3, 9] : []);
-      [0, 2.2, 4.1].forEach((s, k) => { pen.beginPath(); pen.arc(cx, cy, r, q + s, q + s + 1 + k * .3); pen.strokeStyle = `rgba(215,236,255,${.34 - i * .06})`; pen.stroke(); });
+      pen.lineWidth = ringW[i]; pen.strokeStyle = ringInk[i]; pen.setLineDash(i === 2 ? dash : solid);
+      for (let k = 0; k < 3; k++) { const s = [0, 2.2, 4.1][k]; pen.beginPath(); pen.arc(cx, cy, r, q + s, q + s + 1 + k * .3); pen.stroke(); }
     }
-    pen.setLineDash([]);
-    cubes.forEach(c => {                                             /* glass cubes */
-      const s = (15 + 38 * c.z) * (W < 800 ? .55 : 1), x = (c.x < .5 ? c.x * (W < 800 ? .2 : .5) : 1 - (1 - c.x) * (W < 800 ? .2 : .5)) * W + Math.sin(time * .2 + c.r) * 24, y = ((c.y * (H + 200) - time * 11 * c.z) % (H + 200) + H + 200) % (H + 200) - 100;
-      const u = time * .25 + c.r, v = time * .17 + c.r * 2;
-      const p = corners.map(([X, Y, Z]) => { const X2 = X * Math.cos(u) + Z * Math.sin(u), Z2 = Z * Math.cos(u) - X * Math.sin(u); return [x + X2 * s, y + (Y * Math.cos(v) - Z2 * Math.sin(v)) * s]; });
+    pen.setLineDash(solid); pen.lineWidth = 1; pen.strokeStyle = "rgba(225,242,255,.5)";
+    for (const c of cubes) {                                         /* glass cubes */
+      const s = (15 + 38 * c.z) * (small ? .55 : 1), e = small ? .2 : .5, x = (c.x < .5 ? c.x * e : 1 - (1 - c.x) * e) * W + Math.sin(time * .2 + c.r) * 24;
+      if (x + s * 2 < skyX || x - s * 2 > endX) continue;            /* hidden behind a panel */
+      const y = ((c.y * (H + 200) - time * 11 * c.z) % (H + 200) + H + 200) % (H + 200) - 100;
+      const u = time * .25 + c.r, v = time * .17 + c.r * 2, cu = Math.cos(u), su = Math.sin(u), cv = Math.cos(v), sv = Math.sin(v);
+      const p = corners.map(([X, Y, Z]) => [x + (X * cu + Z * su) * s, y + (Y * cv - (Z * cu - X * su) * sv) * s]);
       faces.forEach((f, k) => {
-        pen.beginPath(); f.forEach(n => pen.lineTo(p[n][0], p[n][1])); pen.closePath();
-        pen.fillStyle = `rgba(${k % 2 ? "120,200,255" : "230,245,255"},${.07 + .05 * (k % 3)})`; pen.fill();
-        pen.strokeStyle = "rgba(225,242,255,.5)"; pen.lineWidth = 1; pen.stroke();
+        pen.beginPath(); for (const n of f) pen.lineTo(p[n][0], p[n][1]); pen.closePath();
+        pen.fillStyle = faceInk[k]; pen.fill(); pen.stroke();
       });
-    });
+    }
   };
 
+  /* the little equaliser */
+  const bars = Array.from({ length: 22 }, (_, i) => ({ t: .5 + (i * 37 % 60) / 70, o: i * 53 % 90 / 60 }));
+  const drawEq = time => {
+    if (eq.width < 2) return;
+    const d = DISCS[mod(target)], h = 22, w = (eq.width - 20 - 42) / 22;
+    if (stripeKey !== d.light) { stripeKey = d.light; stripe = document.createElement("canvas"); stripe.width = 1; stripe.height = h; const p = stripe.getContext("2d"); p.fillStyle = d.light; for (let y = 1; y < h; y += 4) p.fillRect(0, y, 1, 3); }
+    eqPen.clearRect(0, 0, eq.width, 26);
+    bars.forEach((b, i) => { const c = ((time + b.o) / b.t) % 2, s = .12 + .78 * ease(c > 1 ? 2 - c : c); eqPen.drawImage(stripe, 10 + i * (w + 2), 4 + h * (1 - s), w, h * s); });
+  };
+
+  /* ---- the discs of the wheel ----
+     Each one is a single canvas: picture + title (turning), then metal and light, then shade.
+     The front disc is repainted as it turns; the others only when they have visibly moved. */
+  const load1 = src => { const im = new Image(); im.decoding = "async"; im.onload = () => { sheets = {}; }; im.src = src; return im; };
+  const photos = Object.fromEntries(DISCS.map(d => [d.page, load1(`img/disc-${d.page}.webp`)])), metal = load1("img/disc-top.webp");
+  const ready = im => im.complete && im.naturalWidth;
+  const blank = px => { const c = document.createElement("canvas"); c.width = c.height = px; return c; };
+  const sheetFor = (key, px, paint) => {
+    const k = key + px; if (sheets[k]) return sheets[k];
+    const c = blank(px), p = c.getContext("2d"); p.imageSmoothingQuality = "high"; p.scale(px / 400, px / 400); paint(p); return sheets[k] = c;
+  };
+  const arcText = (p, text, font, gap, radius, under, outline) => {   /* letters along a circle */
+    p.font = `${font}px Michroma, sans-serif`; p.textAlign = "center"; p.lineJoin = "round"; p.lineWidth = outline; p.strokeStyle = "#06104a"; p.fillStyle = "#fff";
+    const wide = [...text].map(ch => p.measureText(ch).width + gap), total = wide.reduce((a, b) => a + b, 0);
+    for (const pass of ["strokeText", "fillText"]) {
+      let at = -total / 2;
+      [...text].forEach((ch, i) => { const q = (at + (wide[i] - gap) / 2) / radius; at += wide[i]; p.save(); p.translate(200, 200); p.rotate(under ? -q : q); p[pass](ch, 0, under ? radius : -radius); p.restore(); });
+    }
+  };
+  const printed = (d, i, px) => sheetFor(d.page + lang, px, p => {
+    p.drawImage(photos[d.page], 0, 0, 400, 400);
+    const title = raw(L[d.page]);
+    arcText(p, title.toUpperCase(), Math.min(23, 440 / (title.length * .95)), 1, 167, false, 5);
+    arcText(p, `${SITE.name.toUpperCase()} \u2022 DISC ${i + 1}/${N} \u2022 EN/FR`, 9, 1.5, 180, true, 3);
+  });
+  const paintDisc = (el, i, s, shade, mine) => {
+    if (!ready(photos[DISCS[i].page]) || !ready(metal)) return;
+    const full = Math.round(size * Math.min(devicePixelRatio || 1, 2)), px = s > (el._px === full ? .56 : .64) ? full : Math.round(full / 2);
+    const old = el._px === px && el._sheets === sheets;
+    if (old && Math.abs(shade - el._dark) < .012 && Math.abs(angles[i] - el._turn) < (mine ? .02 : .45)) return;
+    const c = el._art, p = el._pen;
+    if (!old) { if (c.width !== px) c.width = c.height = px; el._px = px; el._sheets = sheets; }
+    el._dark = shade; el._turn = angles[i];
+    const h = px / 2, q = angles[i] * Math.PI / 180, co = Math.cos(q), si = Math.sin(q);
+    p.setTransform(1, 0, 0, 1, 0, 0); p.clearRect(0, 0, px, px);
+    p.setTransform(co, si, -si, co, h, h); p.drawImage(printed(DISCS[i], i, px), -h, -h);
+    p.setTransform(1, 0, 0, 1, 0, 0); p.drawImage(sheetFor("metal", px, p => p.drawImage(metal, 0, 0, 400, 400)), 0, 0);
+    if (shade > .004) { p.globalAlpha = shade; p.fillStyle = "#050b34"; p.beginPath(); p.arc(h, h, h, 0, 6.2832); p.moveTo(h + px * .0438, h); p.arc(h, h, px * .0438, 0, 6.2832); p.fill("evenodd"); p.globalAlpha = 1; }
+  };
+
+  /* writes a style only when it has really changed */
+  const put = (el, name, value) => { const k = "_" + name; if (el[k] !== value) { el[k] = value; el.style[name] = value; } };
   const frame = ms => {
     if (view !== "menu") { running = false; return; }
     requestAnimationFrame(frame);
-    const dt = Math.min((ms - last) / 1000 || 0, .05); last = ms;
+    const gap = ms - last, dt = Math.min(gap / 1000 || 0, .05); last = ms;
+    if (gap < 400) judge(gap);
     if (!dragging) pos += (target - pos) * (calm ? 1 : 1 - Math.exp(-dt * 5.5));
+    if (!dragging && Math.abs(target - pos) < .0004) pos = target;
     if (way) load += way > 0 ? dt / 2 : -dt / .9;
     if (way > 0 && load >= 1) { load = 1; way = 0; opened(); }
     if (way < 0 && load <= 0) { load = 0; way = 0; }
-    menu.classList.toggle("busy", load > 0);
-    menu.classList.toggle("reading", way > 0 && load > .42);
-    const fall = ease(load / .5), read = ease((load - .45) / .5), front = mod(target), wide = Math.min(size * 1.75, stage.clientWidth * .6);
+    const busy = load > 0, reading = way > 0 && load > .42;
+    if (busy !== menu._busy) menu.classList.toggle("busy", menu._busy = busy);
+    if (reading !== menu._reading) menu.classList.toggle("reading", menu._reading = reading);
+    const fall = ease(load / .5), read = ease((load - .45) / .5), front = mod(target), wide = Math.min(size * 1.75, stageW * .6);
     els.forEach((el, i) => {
       let off = mod(i - pos); if (off > N / 2) off -= N;
       const a = off / N * 2 * Math.PI, near = (Math.cos(a) + 1) / 2, mine = i === front;
@@ -231,15 +342,18 @@
       if (mine) { y += (well.y - y) * fall; y -= Math.sin(fall * Math.PI) * size * .12; s += (well.w / size - s) * fall; rx = 78 * fall; }
       else { x *= 1 + fall * .9; }
       angles[i] += dt * (calm ? 0 : mine ? 22 + 1100 * read : 5);
-      el.style.zIndex = mine && load ? 200 : Math.round(near * 100);
-      el.style.opacity = mine ? 1 : 1 - fall;
-      el.style.transform = `translate(${x}px,${y}px) scale(${s}) perspective(1000px) rotateX(${rx}deg) rotateY(${-Math.sin(a) * 46}deg)`;
-      el.querySelector("svg").style.transform = `rotate(${angles[i]}deg)`;
-      el.lastElementChild.style.opacity = (1 - near) * .72;
+      put(el, "zIndex", mine && load ? 200 : Math.round(near * 100));
+      put(el, "opacity", mine ? 1 : +(1 - fall).toFixed(3));
+      const flat = mine && !fall && Math.abs(a) < .0005;                  /* at rest: no 3D needed, the sharpest and cheapest case */
+      put(el, "visibility", Math.abs(x) - size * s * .5 > stageW / 2 + 30 || (!mine && fall > .995) ? "hidden" : "visible");   /* completely behind a panel */
+      put(el, "transform", flat ? "none" : `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${s.toFixed(4)}) perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${(-Math.sin(a) * 46).toFixed(2)}deg)`);
+      if (el._visibility === "visible") paintDisc(el, i, s, (1 - near) * .72, mine);
     });
-    $("#bar").setAttribute("width", 6 + 244 * ease((load - .42) / .56));
-    $("#lamp").setAttribute("opacity", .35 + .65 * Math.max(fall, .5 + .5 * Math.sin(ms / 700)));
-    drawSky(ms / 1000);
+    put(bar, "transform", `scaleX(${(.024 + .976 * ease((load - .42) / .56)).toFixed(3)})`);
+    if (count++ % (tier + 1) === 0) {
+      put(lamp, "opacity", +(.35 + .65 * Math.max(fall, .5 + .5 * Math.sin(ms / 700))).toFixed(2));
+      drawGlow(); drawSky(ms / 1000); drawEq(ms / 1000);
+    }
   };
   const run = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
@@ -247,11 +361,13 @@
   const opened = () => {
     const id = DISCS[mod(target)].page, iris = $("#iris");
     if (calm || !iris.animate) return go(id);
-    const c = $("#console").getBoundingClientRect(), at = `${c.left + c.width / 2}px ${c.top + c.height * .33}px`;
-    iris.hidden = false;
-    iris.animate({ clipPath: [`circle(0 at ${at})`, `circle(150vmax at ${at})`] }, { duration: 480, easing: "ease-in", fill: "forwards" }).onfinish = () => {
+    const c = $("#console").getBoundingClientRect(), x = c.left + c.width / 2, y = c.top + c.height * .33;
+    const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * 1.04;     /* a disc of light that grows over the screen */
+    iris.style.cssText = `left:${x}px;top:${y}px`; iris.hidden = false;
+    const grow = iris.animate({ transform: ["scale(0)", `scale(${far / 200})`] }, { duration: 480, easing: "ease-in", fill: "forwards" });
+    grow.onfinish = () => {
       go(id);
-      iris.animate({ opacity: [1, 0] }, { duration: 420 }).onfinish = () => { iris.hidden = true; iris.getAnimations().forEach(a => a.cancel()); };
+      requestAnimationFrame(() => iris.animate({ opacity: [1, 0] }, { duration: 420 }).onfinish = () => { iris.hidden = true; grow.cancel(); });
     };
   };
   const insert = () => { if (load) return; pos = calm ? target : pos; sounds.load(); if (calm) return opened(); load = .001; way = 1; };
@@ -272,7 +388,6 @@
     if (!b || moved > 8) return;
     const i = els.indexOf(b); i === mod(target) ? insert() : spinToDisc(i);
   });
-  $("#eq").innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="animation-duration:${.5 + (i * 37 % 60) / 70}s;animation-delay:-${i * 53 % 90 / 60}s"></i>`).join("");
   menu.addEventListener("click", () => { if (way > 0 && load > .1) load = 1; });   /* a click skips the loading */
   menu.addEventListener("wheel", e => {
     if (menu.scrollHeight > innerHeight) return;
@@ -290,7 +405,8 @@
   $("#next").onclick = () => spinTo(target + 1);
   $("#load").onclick = e => { e.stopPropagation(); insert(); };
   new ResizeObserver(measure).observe(menu);
-  document.fonts?.ready.then(measure);
+  document.fonts?.ready.then(() => { wordKey = ""; sheets = {}; measure(); });
+  document.fonts?.load("20px Michroma").then(() => { wordKey = ""; sheets = {}; }, () => {});
 
   /* ============ MOVING BETWEEN MENU AND PAGES ============ */
   const go = id => { if (location.hash !== "#" + id) location.hash = id; show(id); };
@@ -301,7 +417,7 @@
     view = id;
     if (i >= 0) { target = pos = i; }
     document.body.classList.toggle("menu", id === "menu");
-    menu.hidden = sky.hidden = id !== "menu"; $("#page").hidden = id === "menu";
+    menu.hidden = sky.hidden = back.hidden = id !== "menu"; $("#page").hidden = id === "menu";
     caption();
     document.querySelectorAll("#links a").forEach(a => a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     if (id === "menu") {
@@ -327,8 +443,9 @@
     $("#list").innerHTML = DISCS.map((d, i) => `<li><button type="button">${i + 1}. ${t(L[d.page])}</button></li>`).join("");
     document.querySelectorAll("#list button").forEach((b, i) => b.onclick = () => i === mod(target) ? insert() : spinToDisc(i));
     els.forEach(e => e.remove());
-    stage.insertAdjacentHTML("afterbegin", each(DISCS, d => `<button type="button" aria-label="${t(L[d.page])}">${disc(d)}<i></i></button>`));
+    stage.insertAdjacentHTML("afterbegin", each(DISCS, d => `<button type="button" aria-label="${t(L[d.page])}"><canvas></canvas></button>`));
     els = [...stage.querySelectorAll(":scope > button:not(.arrow)")];
+    els.forEach(e => { e._art = e.firstElementChild; e._pen = e._art.getContext("2d"); });
     document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     caption();
     if (view && view !== "menu") drawPage();

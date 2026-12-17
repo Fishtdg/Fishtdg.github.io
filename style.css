@@ -63,10 +63,11 @@ header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; disp
 /* ============ THE DISC ============ */
 .disc { position: relative; display: block; aspect-ratio: 1; border-radius: 50%; }
 .disc > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; max-width: none; }
+.disc svg { will-change: transform; }
 .disc img { pointer-events: none; -webkit-user-drag: none; }
 
 /* ============ DISC MENU ============ */
-#sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+#glow, #sky { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 #menu { position: relative; flex: 1; min-height: 570px; display: grid; grid-template-rows: auto minmax(170px, 1fr) auto auto; overflow: clip; text-align: center; padding-bottom: 14px; }
 #hello { position: relative; padding-top: clamp(4px, 1.5vh, 18px); transition: opacity .3s; }
 #hello b { display: inline-block; margin-bottom: 4px; padding: 2px 18px; border-radius: 99px 99px 99px 10px; color: #0d2600; background: linear-gradient(#f3ffd2, #c9ff57 48%, #9be01c 50%, #d6ff7d); }
@@ -82,9 +83,7 @@ header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; disp
 #who .facts { padding: 0; background: none; box-shadow: none; }
 #who .facts div { display: block; padding: 5px 0; }
 #who a { font-weight: 700; color: var(--c); overflow-wrap: anywhere; }
-#eq { display: flex; align-items: end; gap: 2px; height: 26px; padding: 4px 10px 0; background: #020727; border-radius: 4px 4px 0 0; }
-#eq i { flex: 1; height: 100%; transform-origin: bottom; background: repeating-linear-gradient(#0000 0 1px, var(--c) 1px 4px); animation: eq 1.4s ease-in-out infinite alternate; }
-@keyframes eq { from { transform: scaleY(.12); } to { transform: scaleY(.9); } }
+#eq { flex: none; width: 100%; height: 26px; background: #020727; border-radius: 4px 4px 0 0; }
 #list { padding: 6px; background: #071558; box-shadow: inset 0 0 0 1.5px #2c4690; }
 #list button { display: block; width: 100%; padding: 3px 12px; border: 0; background: none; text-align: left; font-weight: 700; font-size: 15.5px; }
 #list button:hover { color: var(--c); }
@@ -101,7 +100,7 @@ header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; disp
 #stage { position: relative; z-index: 1; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; margin-block: 14px 10px; }
 #stage:active { cursor: grabbing; }
 #stage > button:not(.arrow) { position: absolute; left: 50%; top: 50%; width: var(--size); margin: calc(var(--size) / -2); padding: 0; border: 0; border-radius: 50%; background: none; will-change: transform; }
-#stage > button:not(.arrow) i { position: absolute; inset: -1px; border-radius: 50%; background: radial-gradient(circle, #0000 6%, #050b34 6.4%); }
+#stage > button:not(.arrow) canvas { display: block; width: 100%; height: 100%; }
 .arrow { position: absolute; z-index: 300; top: 50%; width: 54px; height: 54px; margin-top: -27px; border-radius: 50%; border: 2px solid #fff; color: var(--navy); background: var(--chrome); box-shadow: 0 0 0 1px #4a6296, 0 6px 16px #02072799; display: grid; place-items: center; transition: filter .2s, opacity .3s; }
 .arrow:hover { filter: brightness(1.12); }
 .arrow svg { width: 22px; height: 22px; }
@@ -110,11 +109,14 @@ header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; disp
 #caption h2 { font-size: clamp(21px, 2.9vw, 34px); }
 #caption p { margin: 8px 0 12px; }
 #caption .row { justify-content: center; }
-#console { position: relative; width: min(540px, 92vw); margin: 12px auto 0; filter: drop-shadow(0 12px 14px #02072799); display: block; }
+#console { position: relative; width: min(540px, 92vw); margin: 12px auto 0; }
+#console svg { display: block; width: 100%; filter: drop-shadow(0 12px 14px #02072799); }
+#console #lamp { position: absolute; inset: 0; filter: none; will-change: opacity; }
+#bar { position: absolute; left: 29.17%; top: 72.5%; width: 41.67%; height: 4.4%; border-radius: 2px; background: var(--c); transform-origin: 0 50%; will-change: transform; }
 #menu.busy :is(#hello, #caption, .arrow) { opacity: 0; pointer-events: none; }
 #reading { position: absolute; left: 0; right: 0; top: 34%; font: 400 clamp(17px, 2.4vw, 26px) var(--title); opacity: 0; transition: opacity .3s; pointer-events: none; }
 #menu.reading #reading { opacity: 1; }
-#iris { position: fixed; inset: 0; z-index: 20; pointer-events: none; background: radial-gradient(circle at 50% 80%, var(--c), var(--d)); }
+#iris { position: fixed; z-index: 20; width: 400px; height: 400px; margin: -200px; border-radius: 50%; pointer-events: none; will-change: transform, opacity; background: radial-gradient(circle closest-side, var(--c), var(--d)); }
 
 /* ============ PAGES ============ */
 .sheet { position: relative; overflow: clip; padding-bottom: 28px; flex: 1;
@@ -160,12 +162,15 @@ header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; disp
 .diagram { display: block; width: 100%; height: auto; }
 .diagram text { text-anchor: middle; fill: #fff; font: 700 14.5px var(--text); paint-order: stroke; stroke: #061046; stroke-width: 4px; stroke-linejoin: round; }
 .diagram .zone rect { fill: #ffffff17; stroke: var(--c); stroke-width: 1.5; stroke-dasharray: 6 5; } .diagram .zone text { fill: var(--c); }
-.diagram .wire { stroke: #8fb2ff; stroke-width: 3; } .diagram .data { stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 33; animation: data 2s linear infinite; }
+.diagram .wire { stroke: #8fb2ff; stroke-width: 3; } .diagram .data { stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 33; animation: data 2s steps(34) infinite; }
 @keyframes data { to { stroke-dashoffset: -34; } }
 .diagram .box { fill: color-mix(in srgb, var(--c) 78%, #7f97c0); stroke: #fff; stroke-width: 1.5; } .diagram .shine { fill: #ffffff80; }
 .diagram .glyph { fill: none; stroke: var(--navy); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
+.asleep, .asleep * { animation-play-state: paused !important; }
+
 /* one-page version */
+.all .sheet { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 .all .cap { display: flex; align-items: center; gap: 20px; padding-top: 34px; }
 .all .emblem { width: 84px; order: -1; margin: 0 0 0 10px; }
 .all .figures { display: none; }
@@ -241,20 +246,8 @@ figure { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); 
 /* contact */
 .mail { display: inline-block; margin: 22px 0 24px; font: 400 clamp(14.5px, 2.1vw, 30px)/1.3 var(--title); letter-spacing: -.03em; color: var(--c); overflow-wrap: anywhere; text-decoration-thickness: 2px; text-underline-offset: .2em; }
 
-/* ============ HAND CURSOR ============ */
-.has-hand, .has-hand * { cursor: none !important; }
-#hand { position: fixed; z-index: 1000; left: 0; top: 0; width: 0; height: 0; pointer-events: none; visibility: hidden; will-change: transform; }
-.has-hand #hand { visibility: visible; }
-/* the fingertip sits exactly on the pointer */
-#hand u { --f: calc(var(--hand) * 34); position: absolute; width: var(--f); height: var(--f); left: calc(var(--hand) * -12); top: calc(var(--hand) * -1); background: url(img/hand-point.png) 0 0 / 2000% 100% no-repeat; image-rendering: pixelated; opacity: 0; }
-#hand .press { background-image: url(img/hand-press.png); }
-#hand .grab { left: calc(var(--hand) * -8); top: calc(var(--hand) * -14); background-image: url(img/hand-grab.png); }
-#hand:not(.down) .point, #hand.down:not(.hold) .press, #hand.hold .grab { opacity: 1; }
-/* four pixel corners that close in on something clickable */
-#hand i { --m: #35b4ff; position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; opacity: 0;
-  background: linear-gradient(var(--m) 0 0) 0 0/9px 3px, linear-gradient(var(--m) 0 0) 0 0/3px 9px, linear-gradient(var(--m) 0 0) 100% 0/9px 3px, linear-gradient(var(--m) 0 0) 100% 0/3px 9px, linear-gradient(var(--m) 0 0) 0 100%/9px 3px, linear-gradient(var(--m) 0 0) 0 100%/3px 9px, linear-gradient(var(--m) 0 0) 100% 100%/9px 3px, linear-gradient(var(--m) 0 0) 100% 100%/3px 9px; background-repeat: no-repeat; }
-@keyframes ping { from { inset: -24px auto auto -24px; width: 48px; height: 48px; opacity: 1; } to { inset: -12px auto auto -12px; width: 24px; height: 24px; opacity: 1; } }
-#hand.over i { opacity: 1; animation: ping .7s steps(4) infinite alternate; } #hand.down i { animation: none; opacity: 1; } #hand.hold i { animation: none; opacity: 0; }
+/* ============ HAND CURSOR (see cursor.js) ============ */
+#hand { position: fixed; z-index: 1000; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; will-change: transform; }
 
 /* ============ SMALLER SCREENS ============ */
 @media (max-width: 1080px) { #links { display: none; } }
