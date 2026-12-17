@@ -52,6 +52,11 @@
 
   /* ============ THE PAGES ============ */
   const extras = ["education", "certificates", "challenges", "interests"];
+  /* the gallery button: a USB stick plugs into its side when it is clicked */
+  const usbButton = () => `<span class="usb"><button class="btn see" type="button" aria-haspopup="dialog">${t(L.seePhotos)}<i></i></button>
+    <svg viewBox="0 0 84 30" aria-hidden="true"><defs><linearGradient id="usbA" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#b9cbe6"/><stop offset=".55" stop-color="#7f97c0"/><stop offset="1" stop-color="#e8f1ff"/></linearGradient><linearGradient id="usbB" x2="0" y2="1"><stop stop-color="#7fa6ff"/><stop offset=".48" stop-color="#1f4be0"/><stop offset=".52" stop-color="#0a23a8"/><stop offset="1" stop-color="#2c63ff"/></linearGradient></defs>
+    <rect x="1" y="7" width="24" height="16" rx="1.500" fill="url(#usbA)" stroke="#4a6296"/><path d="M7 11h5v3H7zM7 16h5v3H7z" fill="#06104a"/><rect x="22" y="2" width="60" height="26" rx="8" fill="url(#usbB)" stroke="#fff" stroke-width="2"/>
+    <path d="M42 11h4l2-3h7l2 3h4v11H42z" fill="#fff"/><circle cx="51.500" cy="16" r="3.600" fill="#0a23a8"/><circle class="led" cx="72" cy="15" r="3.500"/></svg></span>`;
   const extraIcons = { education: "degree", certificates: "medal", challenges: "flag", interests: "star" };
   const cv = cls => out(SITE.cv, L.downloadCv, cls);
   const facts = list => `<dl class="facts">${each(list, f => `<div><dt>${t(f.label)}</dt><dd>${t(f.value)}</dd></div>`)}</dl>`;
@@ -76,7 +81,7 @@
       <ul>${each(s.items, x => `<li><b>${t(x.name)}</b>${t(x.text)}${raw(x.where) ? `<small>${t(L.usedIn)} ${t(x.where)}</small>` : ""}</li>`)}</ul></section>`).join(""),
 
     background: () => `<div class="lists">${each(extras.filter(k => SITE[k]?.length), k => `<div>${icon(extraIcons[k])}<h3>${t(L[k])}</h3>
-      <ul>${each(SITE[k], x => `<li><b>${t(x.title)}</b>${t(x.detail)}${x.gallery && SITE.photos?.length ? `<a class="btn see" href="#photos">${t(L.seePhotos)}</a>` : ""}</li>`)}</ul></div>`)}</div>`,
+      <ul>${each(SITE[k], x => `<li><b>${t(x.title)}</b>${t(x.detail)}${x.gallery && SITE.photos?.length ? usbButton() : ""}</li>`)}</ul></div>`)}</div>`,
 
     photos: () => `<ul class="wall">${SITE.photos.map((p, i) => `<li><button type="button" data-photo="${i}"><img src="photos/small/${t(p.file)}" alt="${t(p.alt)}" loading="lazy" decoding="async"></button></li>`).join("")}</ul>`,
 
@@ -112,7 +117,7 @@
   /* fills every row from edge to edge without cropping: tries all the ways to cut the list into rows and keeps the most even one */
   const layWall = () => {
     const wall = $(".wall"); if (!wall) return;
-    const W = Math.floor(wall.getBoundingClientRect().width), gap = W < 600 ? 10 : 16, edge = W < 600 ? 14 : 20, goal = W < 600 ? 210 : 310, r = SITE.photos.map(p => p.size[0] / p.size[1]), n = r.length;
+    const W = wall.clientWidth - 1 /* not affected by the opening animation */, gap = W < 600 ? 10 : 16, edge = W < 600 ? 14 : 20, goal = W < 600 ? 210 : 310, r = SITE.photos.map(p => p.size[0] / p.size[1]), n = r.length;
     const high = (a, b) => (W - gap * (b - a - 1) - edge * (b - a)) / r.slice(a, b).reduce((x, y) => x + y, 0);
     const best = [0], cut = [0];
     for (let b = 1; b <= n; b++) { best[b] = Infinity; for (let a = Math.max(0, b - 8); a < b; a++) { const h = high(a, b), c = h > 60 ? best[a] + Math.log(h / goal) ** 2 : Infinity; if (c < best[b]) { best[b] = c; cut[b] = a; } } }
@@ -149,20 +154,74 @@
     turn(start, false); box.querySelector("#after").focus({ preventScroll: true });
   };
 
+  /* ---- the pop-up that holds the wall; the page underneath never moves ---- */
+  let album = null;
+  const openAlbum = from => {
+    if (album) return;
+    const bg = DISCS.find(d => d.page === "background") || DISCS[0], back = from?.querySelector("button"), box = document.createElement("div");
+    box.id = "album"; box.style.cssText = colours(bg);
+    box.innerHTML = `<div class="win" role="dialog" aria-modal="true" aria-label="${t(L.photos)}"><div class="strip"><b>${t(L.photos)}</b><i aria-hidden="true"></i></div>
+      <button class="arrow" id="unplug" type="button" aria-label="${t(L.close)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      <div class="screen"><div class="album-top"><p>${t(L.photosHint)}</p>${disc({ ...bg, page: "photos" }, "turn")}</div>${pages.photos()}</div></div>`;
+    document.body.append(box); document.documentElement.classList.add("albumed");
+    const win = box.firstElementChild, keys = e => {
+      if ($("#viewer")) return;                                      /* a large photo is open: it handles the keys */
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); leaveAlbum(); }
+      if (e.key === "Tab") { const b = [...box.querySelectorAll("button")], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1) + b.length) % b.length].focus(); }
+    };
+    layWall(); wallWatch.observe(box.querySelector(".wall")); addEventListener("keydown", keys, true);
+    box.querySelectorAll("[data-photo]").forEach(b => b.onclick = () => openPhoto(+b.dataset.photo));
+    box.querySelector("#unplug").onclick = leaveAlbum; box.onclick = e => { if (e.target === box) leaveAlbum(); };
+    if (!calm && from) {                                             /* grows out of the button */
+      const r = from.getBoundingClientRect(), w = win.getBoundingClientRect();
+      win.style.transformOrigin = `${r.left + r.width / 2 - w.left}px ${r.top + r.height / 2 - w.top}px`;
+      win.animate({ transform: ["scale(.06)", "none"], opacity: [.3, 1] }, { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)" });
+    }
+    if (!calm) box.animate({ opacity: [0, 1] }, { duration: 160 });
+    box.querySelector("#unplug").focus({ preventScroll: true });
+    album = { shut: () => {
+      album = null; wallWatch.disconnect(); removeEventListener("keydown", keys, true); document.documentElement.classList.remove("albumed");
+      const end = () => { box.remove(); unplug(); back?.focus({ preventScroll: true }); };
+      if (calm) return end();
+      box.style.pointerEvents = "none"; win.animate({ transform: ["none", "scale(.06)"], opacity: [1, 0] }, { duration: 220, easing: "ease-in", fill: "forwards" });
+      box.animate({ opacity: [1, 0] }, { duration: 230, fill: "forwards" }).onfinish = end;
+    } };
+  };
+  /* closing = the browser's Back, so the Back button works too */
+  let plugged = null;
+  const leaveAlbum = () => { if (plugged?.pushed) history.back(); else { history.replaceState(null, "", "#" + view); show(view); } };
+  const IN = "translateX(0)", OUT = "translateX(58px)";
+  const plug = holder => {
+    if (plugged) return;
+    plugged = { holder, pushed: true };
+    const open = () => { location.hash = "photos"; };
+    if (calm) { holder.classList.add("plugged", "on"); return open(); }
+    holder.classList.add("plugged"); sounds.plug();
+    holder.querySelector("svg").animate([{ transform: OUT, opacity: 0 }, { transform: OUT, opacity: 1, offset: .3, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: IN, offset: .82 }, { transform: "translateX(3px)", offset: .9 }, { transform: IN }], { duration: 620 }).onfinish = () => {
+      holder.classList.add("on");                                    /* the light comes on */
+      holder.querySelector("button").animate({ transform: ["translateX(-3px)", "none"] }, { duration: 130 });
+      setTimeout(open, 330);
+    };
+  };
+  const unplug = () => {
+    const h = plugged?.holder; plugged = null; if (!h?.isConnected) return;
+    h.classList.remove("on"); if (calm) return h.classList.remove("plugged");
+    sounds.unplug(); h.querySelector("svg").animate([{ transform: IN, opacity: 1 }, { transform: OUT, opacity: 1, offset: .65 }, { transform: OUT, opacity: 0 }], { duration: 420, easing: "ease-in-out" }).onfinish = () => h.classList.remove("plugged");
+  };
+
   const drawPage = () => {
-    const album = view === "photos", i = DISCS.findIndex(d => d.page === (album ? "background" : view)), box = $("#page");
+    const i = DISCS.findIndex(d => d.page === view), box = $("#page");
     box.className = view === "all" ? "all" : "";
     if (view === "all") {
       box.innerHTML = `<div class="gutter" id="intro"><div class="in"><h1>${t(SITE.name)}</h1><p><b>${t(SITE.role)}. ${t(SITE.status)}.</b></p><p class="soft">${t(SITE.intro)}</p>
         <div class="row" style="margin-top:22px"><a class="btn" href="#menu">${t(L.menu)}</a></div></div></div>` + each(DISCS, d => sheet(d, "h2"));
     } else {
-      const a = album ? DISCS[i] : DISCS[(i + N - 1) % N], b = DISCS[(i + 1) % N];
-      box.innerHTML = `<nav id="progress" class="gutter" aria-label="${t(L.menu)}"><b>${t(L.step)} ${i + 1}/${N}</b>${DISCS.map((d, k) => `<a href="#${d.page}" class="${k <= i ? "done" : ""}" style="${colours(DISCS[i])}" aria-label="${t(L[d.page])}"><i></i></a>`).join("")}</nav>` + sheet(album ? { ...DISCS[i], page: "photos", hint: L.photosHint, figures: [] } : DISCS[i], "h1") + `<nav id="pager" class="gutter">
+      const a = DISCS[(i + N - 1) % N], b = DISCS[(i + 1) % N];
+      box.innerHTML = `<nav id="progress" class="gutter" aria-label="${t(L.menu)}"><b>${t(L.step)} ${i + 1}/${N}</b>${DISCS.map((d, k) => `<a href="#${d.page}" class="${k <= i ? "done" : ""}" style="${colours(DISCS[i])}" aria-label="${t(L[d.page])}"><i></i></a>`).join("")}</nav>` + sheet(DISCS[i], "h1") + `<nav id="pager" class="gutter">
         <a href="#${a.page}">${mini(a)}<span>${t(L[a.page])}</span></a><a class="btn alt" href="#menu">${t(L.eject)}</a>
         <a href="#${b.page}">${mini(b)}<span>${t(L.nextPage)} ${t(L[b.page])}</span></a></nav>`;
     }
-    wallWatch.disconnect(); const wall = box.querySelector(".wall"); if (wall) { layWall(); wallWatch.observe(wall); }
-    box.querySelectorAll("[data-photo]").forEach(b => b.onclick = () => openPhoto(+b.dataset.photo));
+    box.querySelectorAll(".usb").forEach(h => h.firstElementChild.onclick = () => plug(h));
     watcher?.disconnect(); box.querySelectorAll(".diagram, .emblem").forEach(e => watcher?.observe(e));
     box.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => box.querySelector("#group-" + b.dataset.jump).scrollIntoView({ behavior: calm ? "auto" : "smooth" }));
     const copy = $("#copy");
@@ -184,6 +243,8 @@
   const sounds = {
     tick: () => note(620, .09, .05),
     load: () => { note(90, 1.7, .09, .3, 420); [262, 330, 392, 523].forEach((f, i) => note(f, 1.3, .04, 1 + i * .12)); },
+    plug: () => { note(180, .07, .09, .5); note(523, .16, .05, .62); note(784, .24, .05, .76); },
+    unplug: () => { note(784, .16, .05); note(523, .24, .05, .13); },
     eject: () => note(420, .5, .06, 0, 120)
   };
   $("#sound").onclick = () => {
@@ -457,9 +518,15 @@
   /* ============ MOVING BETWEEN MENU AND PAGES ============ */
   const go = id => { if (location.hash !== "#" + id) location.hash = id; show(id); };
   const show = id => {
-    if (id !== "all" && !(id === "photos" && SITE.photos?.length) && !DISCS.some(d => d.page === id)) id = "menu";
+    if (id === "photos" && SITE.photos?.length) {                      /* the pop-up, over the page that has its button */
+      if (view !== "background" && view !== "all") show("background");
+      if (!plugged) { const h = $(".usb"); h?.classList.add("plugged", "on"); plugged = { holder: h, pushed: false }; }
+      return openAlbum(plugged.holder);
+    }
+    album?.shut();
+    if (id !== "all" && !DISCS.some(d => d.page === id)) id = "menu";
     if (id === view) return;
-    const from = view, i = DISCS.findIndex(d => d.page === (id === "photos" ? "background" : id));
+    const from = view, i = DISCS.findIndex(d => d.page === id);
     view = id;
     if (i >= 0) { target = pos = i; }
     document.body.classList.toggle("menu", id === "menu");

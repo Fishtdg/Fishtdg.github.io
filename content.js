@@ -378,7 +378,7 @@ const SITE = {
   ],
 
   /* ---------- PHOTO GALLERY ----------
-     Opened by the interest that has  gallery: true.  Empty the list to hide the gallery.
+     Opens in a pop-up from the interest that has  gallery: true.  Empty the list to hide the gallery.
      file: the same name in photos/small (about 560 px high) and photos/large (about 1800 px wide)
      size: width and height of the large one.  alt: a short description for blind visitors       */
   photos: [
