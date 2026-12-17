@@ -439,7 +439,7 @@ const SITE = {
     softSkills:   { en: "Soft skills", fr: "Savoir-être" },
     example:      { en: "Example:", fr: "Exemple :" },
     photos:       { en: "My photos", fr: "Mes photos" },
-    photosHint:   { en: "Motorsport, travel and a lot of light", fr: "Sport auto, voyages et beaucoup de lumière" },
+    photosHint:   { en: "Motorsport, travel and landscapes", fr: "Sport auto, voyages et paysages" },
     seePhotos:    { en: "See my photos", fr: "Voir mes photos" },
     previousPhoto:{ en: "Previous photo", fr: "Photo précédente" },
     nextPhoto:    { en: "Next photo", fr: "Photo suivante" },
