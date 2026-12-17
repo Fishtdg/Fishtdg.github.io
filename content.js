@@ -370,11 +370,34 @@ const SITE = {
     { title: "WorldSkills 2025", detail: { en: "Dijon, ambassador presenting the degree and networking careers to high-school students", fr: "Dijon, ambassadeur du BUT R&T auprès de lycéens" } }
   ],
   interests: [
-    { title: { en: "Photography", fr: "Photographie" }, detail: { en: "My main hobby", fr: "Mon principal loisir" } },
+    { title: { en: "Photography", fr: "Photographie" }, detail: { en: "My main hobby", fr: "Mon principal loisir" }, gallery: true },
     { title: { en: "Music", fr: "Musique" }, detail: { en: "Learning music production", fr: "J'apprends la production musicale" } },
     { title: { en: "Motorsport and football", fr: "Sport auto et football" }, detail: "F1, WEC" },
     { title: { en: "Travel", fr: "Voyages" }, detail: { en: "12 countries visited", fr: "12 pays visités" } },
     { title: { en: "Network simulation", fr: "Simulation réseau" }, detail: "Packet Tracer, GNS3" }
+  ],
+
+  /* ---------- PHOTO GALLERY ----------
+     Opened by the interest that has  gallery: true.  Empty the list to hide the gallery.
+     file: the same name in photos/small (about 560 px high) and photos/large (about 1800 px wide)
+     size: width and height of the large one.  alt: a short description for blind visitors       */
+  photos: [
+    { file: "01.webp", size: [1800, 1013], alt: { en: "Race car at night with glowing rear lights", fr: "Voiture de course de nuit, feux arrière allumés" } },
+    { file: "02.webp", size: [1800, 1200], alt: { en: "Mountains at sunset under a blue sky", fr: "Montagnes au coucher du soleil sous un ciel bleu" } },
+    { file: "03.webp", size: [841, 1500], alt: { en: "The pyramids seen through a modern building", fr: "Les pyramides vues depuis un bâtiment moderne" } },
+    { file: "04.webp", size: [1000, 1500], alt: { en: "Golden wheel of a yellow classic car", fr: "Jante dorée d'une voiture ancienne jaune" } },
+    { file: "05.webp", size: [1800, 1013], alt: { en: "Race car leaving a dark garage", fr: "Voiture de course sortant d'un garage sombre" } },
+    { file: "06.webp", size: [841, 1500], alt: { en: "Narrow street lit by restaurants at dusk", fr: "Ruelle éclairée par les restaurants au crépuscule" } },
+    { file: "07.webp", size: [1800, 1013], alt: { en: "Turquoise prototype race car at full speed", fr: "Prototype turquoise à pleine vitesse" } },
+    { file: "08.webp", size: [841, 1500], alt: { en: "Golden Egyptian sarcophagus on black", fr: "Sarcophage égyptien doré sur fond noir" } },
+    { file: "09.webp", size: [1800, 1013], alt: { en: "Orange and white race car crossing the line", fr: "Voiture de course orange et blanche sur la ligne" } },
+    { file: "10.webp", size: [844, 1500], alt: { en: "Skier facing a sunny mountain range", fr: "Skieur face aux montagnes ensoleillées" } },
+    { file: "11.webp", size: [1800, 1200], alt: { en: "Two parachutists carrying a large flag", fr: "Deux parachutistes portant un grand drapeau" } },
+    { file: "12.webp", size: [844, 1500], alt: { en: "Wooden boat in front of the Dubai skyline", fr: "Bateau en bois devant les tours de Dubaï" } },
+    { file: "13.webp", size: [1800, 1200], alt: { en: "Green race car sweeping past", fr: "Voiture de course verte en plein passage" } },
+    { file: "14.webp", size: [752, 1360], alt: { en: "Black and white silhouette of a skier", fr: "Silhouette d'un skieur en noir et blanc" } },
+    { file: "15.webp", size: [1000, 1500], alt: { en: "Front wheel and bodywork of a black car", fr: "Roue avant et carrosserie d'une voiture noire" } },
+    { file: "16.webp", size: [1800, 1013], alt: { en: "Silver race car and its crew on the grid", fr: "Voiture de course argentée et son équipe sur la grille" } }
   ],
 
   /* ---------- 8. MY FUTURE ---------- */
@@ -415,6 +438,12 @@ const SITE = {
     copied:       { en: "Copied", fr: "Copié" },
     softSkills:   { en: "Soft skills", fr: "Savoir-être" },
     example:      { en: "Example:", fr: "Exemple :" },
+    photos:       { en: "My photos", fr: "Mes photos" },
+    photosHint:   { en: "Motorsport, travel and a lot of light", fr: "Sport auto, voyages et beaucoup de lumière" },
+    seePhotos:    { en: "See my photos", fr: "Voir mes photos" },
+    previousPhoto:{ en: "Previous photo", fr: "Photo précédente" },
+    nextPhoto:    { en: "Next photo", fr: "Photo suivante" },
+    close:        { en: "Close", fr: "Fermer" },
     usedIn:       { en: "Used in:", fr: "Mis en pratique :" },
     toolsUsed:    { en: "Tools", fr: "Outils" },
     nextPage:     { en: "Next:", fr: "Suite :" },

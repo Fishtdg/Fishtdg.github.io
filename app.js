@@ -28,7 +28,7 @@
       <image href="img/disc-${t(d.page)}.webp" width="400" height="400"/>
       <g text-anchor="middle" fill="#fff" stroke="#06104a" stroke-linejoin="round" paint-order="stroke" font-family="Michroma, sans-serif">
       <text font-size="${big}" stroke-width="5" letter-spacing="1"><textPath href="#${id}a" startOffset="50%">${title}</textPath></text>
-      <text font-size="9" stroke-width="3" letter-spacing="1.500"><textPath href="#${id}b" startOffset="50%">${t(SITE.name).toUpperCase()} &#8226; DISC ${n}/${N} &#8226; EN/FR</textPath></text></g>
+      <text font-size="9" stroke-width="3" letter-spacing="1.500"><textPath href="#${id}b" startOffset="50%">${t(SITE.name).toUpperCase()} &#8226; ${n ? `DISC ${n}/${N}` : "BONUS DISC"} &#8226; EN/FR</textPath></text></g>
       </svg><img src="img/disc-top.webp" alt=""></span>`;
   };
 
@@ -76,7 +76,9 @@
       <ul>${each(s.items, x => `<li><b>${t(x.name)}</b>${t(x.text)}${raw(x.where) ? `<small>${t(L.usedIn)} ${t(x.where)}</small>` : ""}</li>`)}</ul></section>`).join(""),
 
     background: () => `<div class="lists">${each(extras.filter(k => SITE[k]?.length), k => `<div>${icon(extraIcons[k])}<h3>${t(L[k])}</h3>
-      <ul>${each(SITE[k], x => `<li><b>${t(x.title)}</b>${t(x.detail)}</li>`)}</ul></div>`)}</div>`,
+      <ul>${each(SITE[k], x => `<li><b>${t(x.title)}</b>${t(x.detail)}${x.gallery && SITE.photos?.length ? `<a class="btn see" href="#photos">${t(L.seePhotos)}</a>` : ""}</li>`)}</ul></div>`)}</div>`,
+
+    photos: () => `<ul class="wall">${SITE.photos.map((p, i) => `<li><button type="button" data-photo="${i}"><img src="photos/small/${t(p.file)}" alt="${t(p.alt)}" loading="lazy" decoding="async"></button></li>`).join("")}</ul>`,
 
     future: () => `<p class="lead">${t(SITE.future.text)}</p><ol class="steps">${SITE.future.steps.map((s, i) =>
       `<li style="--n:${i}">${icon(s.icon)}<span>${t(s.when)}</span><h3>${t(s.title)}</h3><p>${t(s.text)}</p></li>`).join("")}</ol>`,
@@ -106,18 +108,61 @@
 
   /* drawings that are off the screen stop moving until they come back */
   const watcher = window.IntersectionObserver && new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle("asleep", !e.isIntersecting)), { rootMargin: "80px" });
+  /* ============ PHOTO GALLERY ============ */
+  /* fills every row from edge to edge without cropping: tries all the ways to cut the list into rows and keeps the most even one */
+  const layWall = () => {
+    const wall = $(".wall"); if (!wall) return;
+    const W = Math.floor(wall.getBoundingClientRect().width), gap = W < 600 ? 10 : 16, edge = W < 600 ? 14 : 20, goal = W < 600 ? 210 : 310, r = SITE.photos.map(p => p.size[0] / p.size[1]), n = r.length;
+    const high = (a, b) => (W - gap * (b - a - 1) - edge * (b - a)) / r.slice(a, b).reduce((x, y) => x + y, 0);
+    const best = [0], cut = [0];
+    for (let b = 1; b <= n; b++) { best[b] = Infinity; for (let a = Math.max(0, b - 8); a < b; a++) { const h = high(a, b), c = h > 60 ? best[a] + Math.log(h / goal) ** 2 : Infinity; if (c < best[b]) { best[b] = c; cut[b] = a; } } }
+    wall.style.gap = gap + "px";
+    for (let b = n; b > 0; b = cut[b]) for (let i = cut[b]; i < b; i++) { const h = high(cut[b], b), e = wall.children[i].style; e.width = Math.floor((r[i] * h + edge) * 100) / 100 - .02 + "px"; e.height = h + edge + "px"; }
+  };
+  const wallWatch = new ResizeObserver(layWall);
+
+  const openPhoto = start => {
+    const box = document.createElement("div"), all = SITE.photos, back = document.activeElement; let at = start;
+    const arrow = (id, name, d) => `<button class="arrow" id="${id}" type="button" aria-label="${t(name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></button>`;
+    box.id = "viewer"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", raw(L.photos));
+    box.innerHTML = `<div class="reel">${each(all, p => `<figure><img alt="${t(p.alt)}" decoding="async" style="--r:${p.size[0] / p.size[1]};--w:${p.size[0]}px;background-image:url(photos/small/${t(p.file)})"></figure>`)}</div>
+      ${arrow("before", L.previousPhoto, "M15 4l-8 8 8 8")}${arrow("after", L.nextPhoto, "M9 4l8 8-8 8")}<b aria-live="polite"></b>${arrow("shut", L.close, "M5 5l14 14M19 5L5 19")}`;
+    document.body.append(box); document.documentElement.classList.add("viewing");
+    const reel = box.firstElementChild, shots = [...box.querySelectorAll("img")];
+    const note = () => {
+      [at, at + 1, at - 1].forEach(i => { const im = shots[i]; if (im && !im.getAttribute("src")) im.src = `photos/large/${all[i].file}`; });   /* this one, then its neighbours */
+      box.querySelector("b").textContent = `${at + 1} / ${all.length}`;
+    };
+    const turn = (n, smooth = true) => { at = (n + all.length) % all.length; note(); reel.scrollTo({ left: at * reel.clientWidth, behavior: smooth && !calm ? "smooth" : "instant" }); aim = at; };
+    let aim = start;
+    reel.addEventListener("scroll", () => { const n = Math.round(reel.scrollLeft / reel.clientWidth); if (n === aim) aim = -1; if (aim < 0 && n !== at) { at = n; note(); } }, { passive: true });
+    const size = new ResizeObserver(() => reel.scrollTo({ left: at * reel.clientWidth, behavior: "instant" })); size.observe(reel);
+    const shut = () => { size.disconnect(); removeEventListener("keydown", keys, true); removeEventListener("hashchange", shut); box.remove(); document.documentElement.classList.remove("viewing"); back?.focus?.({ preventScroll: true }); };
+    const keys = e => {
+      const go = { ArrowRight: () => turn(at + 1), ArrowLeft: () => turn(at - 1), Escape: shut }[e.key];
+      if (go) { e.preventDefault(); e.stopPropagation(); go(); }
+      if (e.key === "Tab") { const b = [...box.querySelectorAll("button")], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); }
+    };
+    addEventListener("keydown", keys, true); addEventListener("hashchange", shut);
+    box.querySelector("#before").onclick = () => turn(at - 1); box.querySelector("#after").onclick = () => turn(at + 1); box.querySelector("#shut").onclick = shut;
+    reel.addEventListener("click", e => { if (e.target.tagName !== "IMG") shut(); });
+    turn(start, false); box.querySelector("#after").focus({ preventScroll: true });
+  };
+
   const drawPage = () => {
-    const i = DISCS.findIndex(d => d.page === view), box = $("#page");
+    const album = view === "photos", i = DISCS.findIndex(d => d.page === (album ? "background" : view)), box = $("#page");
     box.className = view === "all" ? "all" : "";
     if (view === "all") {
       box.innerHTML = `<div class="gutter" id="intro"><div class="in"><h1>${t(SITE.name)}</h1><p><b>${t(SITE.role)}. ${t(SITE.status)}.</b></p><p class="soft">${t(SITE.intro)}</p>
         <div class="row" style="margin-top:22px"><a class="btn" href="#menu">${t(L.menu)}</a></div></div></div>` + each(DISCS, d => sheet(d, "h2"));
     } else {
-      const a = DISCS[(i + N - 1) % N], b = DISCS[(i + 1) % N];
-      box.innerHTML = `<nav id="progress" class="gutter" aria-label="${t(L.menu)}"><b>${t(L.step)} ${i + 1}/${N}</b>${DISCS.map((d, k) => `<a href="#${d.page}" class="${k <= i ? "done" : ""}" style="${colours(DISCS[i])}" aria-label="${t(L[d.page])}"><i></i></a>`).join("")}</nav>` + sheet(DISCS[i], "h1") + `<nav id="pager" class="gutter">
+      const a = album ? DISCS[i] : DISCS[(i + N - 1) % N], b = DISCS[(i + 1) % N];
+      box.innerHTML = `<nav id="progress" class="gutter" aria-label="${t(L.menu)}"><b>${t(L.step)} ${i + 1}/${N}</b>${DISCS.map((d, k) => `<a href="#${d.page}" class="${k <= i ? "done" : ""}" style="${colours(DISCS[i])}" aria-label="${t(L[d.page])}"><i></i></a>`).join("")}</nav>` + sheet(album ? { ...DISCS[i], page: "photos", hint: L.photosHint, figures: [] } : DISCS[i], "h1") + `<nav id="pager" class="gutter">
         <a href="#${a.page}">${mini(a)}<span>${t(L[a.page])}</span></a><a class="btn alt" href="#menu">${t(L.eject)}</a>
         <a href="#${b.page}">${mini(b)}<span>${t(L.nextPage)} ${t(L[b.page])}</span></a></nav>`;
     }
+    wallWatch.disconnect(); const wall = box.querySelector(".wall"); if (wall) { layWall(); wallWatch.observe(wall); }
+    box.querySelectorAll("[data-photo]").forEach(b => b.onclick = () => openPhoto(+b.dataset.photo));
     watcher?.disconnect(); box.querySelectorAll(".diagram, .emblem").forEach(e => watcher?.observe(e));
     box.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => box.querySelector("#group-" + b.dataset.jump).scrollIntoView({ behavior: calm ? "auto" : "smooth" }));
     const copy = $("#copy");
@@ -412,9 +457,9 @@
   /* ============ MOVING BETWEEN MENU AND PAGES ============ */
   const go = id => { if (location.hash !== "#" + id) location.hash = id; show(id); };
   const show = id => {
-    if (id !== "all" && !DISCS.some(d => d.page === id)) id = "menu";
+    if (id !== "all" && !(id === "photos" && SITE.photos?.length) && !DISCS.some(d => d.page === id)) id = "menu";
     if (id === view) return;
-    const from = view, i = DISCS.findIndex(d => d.page === id);
+    const from = view, i = DISCS.findIndex(d => d.page === (id === "photos" ? "background" : id));
     view = id;
     if (i >= 0) { target = pos = i; }
     document.body.classList.toggle("menu", id === "menu");

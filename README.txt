@@ -11,6 +11,8 @@ Cursor      The "cursor" line in content.js: its size, or 0 to turn it off.
 Pictures    Everything in img/. To change the picture on a disc, replace
             img/disc-<page>.webp with a square image (about 760 x 760,
             transparent outside the printed ring) of the same name.
+Photos      The "photos" list in content.js. Each photo is in photos/small and
+            photos/large under the same name.
 Tab title   The <title> line in index.html.
 Add a CV    Put the PDF in this folder and write its file name on the "cv"
             line of content.js. The button then appears by itself.
