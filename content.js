@@ -101,6 +101,21 @@ const SITE = {
         fr: "J'ai été scolarisé à l'étranger dans le système anglophone jusqu'en 2021 : les équipes internationales et la documentation en anglais me sont naturelles."
       }
     ],
+    /* soft skills: icon (team, adapt, idea, flag or any icon of the skills list), title, and a short proof */
+    softSkills: [
+      { icon: "team",  title: { en: "Teamwork", fr: "Travail d'équipe" },
+        text: { en: "Built a full headquarters network with my team in 8 days, and entered CTFs in teams of 3 and 4.",
+                fr: "J'ai monté un réseau de siège complet en 8 jours avec mon équipe, et participé à des CTF en équipes de 3 et 4." } },
+      { icon: "adapt", title: { en: "Adaptability", fr: "Adaptabilité" },
+        text: { en: "Went from an English-speaking school system abroad to studying in France, then from the classroom to an operator's datacenters.",
+                fr: "Je suis passé d'un système scolaire anglophone à l'étranger aux études en France, puis des salles de cours aux datacenters d'un opérateur." } },
+      { icon: "idea",  title: { en: "Creativity", fr: "Créativité" },
+        text: { en: "I make music, take photos, and imagined this portfolio as a games console.",
+                fr: "Je compose de la musique, je fais de la photo, et j'ai imaginé ce portfolio comme une console de jeux." } },
+      { icon: "flag",  title: { en: "Initiative", fr: "Initiative" },
+        text: { en: "Simulated our switching and routing before a project began, and take on CTFs solo too.",
+                fr: "J'ai simulé la commutation et le routage avant le début d'un projet, et je participe aussi à des CTF en solo." } }
+    ],
     facts: [
       { label: { en: "Looking for", fr: "Recherche" },  value: { en: "4-month internship", fr: "Stage de 4 mois" } },
       { label: { en: "Field", fr: "Domaine" },          value: { en: "Networks, systems, security", fr: "Réseaux, systèmes, sécurité" } },
@@ -392,6 +407,7 @@ const SITE = {
     downloadCv:   { en: "My CV (PDF)", fr: "Mon CV (PDF)" },
     copy:         { en: "Copy email", fr: "Copier l'e-mail" },
     copied:       { en: "Copied", fr: "Copié" },
+    softSkills:   { en: "Soft skills", fr: "Savoir-être" },
     usedIn:       { en: "Used in:", fr: "Mis en pratique :" },
     toolsUsed:    { en: "Tools", fr: "Outils" },
     nextPage:     { en: "Next:", fr: "Suite :" },
