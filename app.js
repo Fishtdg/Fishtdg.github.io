@@ -431,7 +431,8 @@
 
   const draw = () => {
     document.documentElement.lang = lang;
-    $("#brand").textContent = SITE.name;
+    $("#brand").innerHTML = `<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6"/></svg><img src="img/mini-${t(DISCS[0].page)}.webp" alt=""><span>${t(SITE.name)}</span>`;
+    $("#brand").title = raw(L.menu); $("#brand").setAttribute("aria-label", `${SITE.name}, ${raw(L.menu)}`);
     $("#links").innerHTML = each(DISCS, d => `<a href="#${t(d.page)}">${t(L[d.page])}</a>`);
     $("#role").textContent = raw(SITE.role); $("#status").textContent = raw(SITE.status);
     $("#load").textContent = raw(L.load); $("#all").textContent = raw(L.all); $("#controls").textContent = raw(L.controls);
