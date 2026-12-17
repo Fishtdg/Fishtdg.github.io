@@ -370,7 +370,8 @@ const SITE = {
     { title: "WorldSkills 2025", detail: { en: "Dijon, ambassador presenting the degree and networking careers to high-school students", fr: "Dijon, ambassadeur du BUT R&T auprès de lycéens" } }
   ],
   interests: [
-    { title: { en: "Music and photography", fr: "Musique et photographie" }, detail: { en: "Music production, pictures", fr: "Production musicale, prises de vue" } },
+    { title: { en: "Photography", fr: "Photographie" }, detail: { en: "My main hobby", fr: "Mon principal loisir" } },
+    { title: { en: "Music", fr: "Musique" }, detail: { en: "Learning music production", fr: "J'apprends la production musicale" } },
     { title: { en: "Motorsport and football", fr: "Sport auto et football" }, detail: "F1, WEC" },
     { title: { en: "Travel", fr: "Voyages" }, detail: { en: "12 countries visited", fr: "12 pays visités" } },
     { title: { en: "Network simulation", fr: "Simulation réseau" }, detail: "Packet Tracer, GNS3" }
