@@ -11,25 +11,36 @@
   const raw = v => (v && typeof v === "object" ? v[lang] ?? v.en : v) || "";
   const t = v => String(raw(v)).replace(/ ([:;?!])/g, "\u00a0$1").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const each = (list, fn) => (list || []).map(fn).join("");
+  /* Pictures: the smaller .avif next to each .webp is used first; if it is missing or the browser
+     cannot show it, the .webp is used instead (see the "error" listener below). */
+  let avif = true, misses = 0;                                         /* browsers that cannot show .avif soon stop asking for it */
+  const probe = new Image(); probe.onerror = () => { avif = false; }; probe.src = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAQAAAAEAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAKG1kYXQSAAoIGAAGiAhoNCAyEh7Hh4VZ3///4sAAAJA1jjx+rQ==";
+  const pic = path => avif ? path.replace(/\.webp$/, ".avif") : path;
+  const fallback = el => {
+    const a = el.getAttribute("src") ? "src" : "href", v = el.getAttribute(a) || ""; if (!v.endsWith(".avif")) return false;
+    if (++misses > 3) avif = false;
+    el.setAttribute(a, v.slice(0, -5) + ".webp"); return true;
+  };
+  addEventListener("error", e => { const el = e.target; if (el instanceof HTMLImageElement || el instanceof SVGImageElement) fallback(el); }, true);
   const tags = list => list?.length ? `<ul class="tags">${each(list, x => `<li>${t(x)}</li>`)}</ul>` : "";
   const out = (url, text, cls = "") => raw(url) ? `<a class="${cls}" href="${t(url)}" target="_blank" rel="noopener">${t(text)}</a>` : "";
   const colours = d => `--c:${t(d.light)};--d:${t(d.dark)}`;
 
   /* ============ THE DISCS ============
      Two layers: the printed picture (turns) and, above it, metal and light (still).
-     The picture of each page is img/disc-<page>.webp. Tiny discs use img/mini-<page>.webp */
+     The picture of each page is img/disc-<page>.webp (and .avif). Tiny discs use img/mini-<page>.webp */
   let uid = 0;
-  const mini = d => `<span class="disc"><img src="img/mini-${t(d.page)}.webp" alt="" decoding="async"></span>`;
+  const mini = d => `<span class="disc"><img src="${pic(`img/mini-${t(d.page)}.webp`)}" alt="" decoding="async"></span>`;
   const disc = (d, cls = "", words = L[d.page]) => {
     const id = "d" + uid++, title = t(words).toUpperCase(), n = DISCS.findIndex(x => x.page === d.page) + 1;
     const big = Math.min(23, 440 / (raw(words).length * .95));
     return `<span class="disc"><svg class="${cls}" viewBox="0 0 400 400" aria-hidden="true">
       <defs><path id="${id}a" d="M33 200a167 167 0 01334 0"/><path id="${id}b" d="M20 200a180 180 0 00360 0"/></defs>
-      <image href="img/disc-${t(d.page)}.webp" width="400" height="400"/>
+      <image href="${pic(`img/disc-${t(d.page)}.webp`)}" width="400" height="400"/>
       <g text-anchor="middle" fill="#fff" stroke="#06104a" stroke-linejoin="round" paint-order="stroke" font-family="Michroma, sans-serif">
       <text font-size="${big}" stroke-width="5" letter-spacing="1"><textPath href="#${id}a" startOffset="50%">${title}</textPath></text>
       <text font-size="9" stroke-width="3" letter-spacing="1.500"><textPath href="#${id}b" startOffset="50%">${t(SITE.name).toUpperCase()} &#8226; ${n ? `DISC ${n}/${N}` : "BONUS DISC"} &#8226; EN/FR</textPath></text></g>
-      </svg><img src="img/disc-top.webp" alt=""></span>`;
+      </svg><img src="${pic("img/disc-top.webp")}" alt="" decoding="async"></span>`;
   };
 
   /* ============ DIAGRAMS (their content is in diagrams.js) ============ */
@@ -48,7 +59,7 @@
       ${each(g.links, l => line(l, "wire"))}${each(g.links, l => line(l, "data"))}
       ${each(Object.values(g.nodes), ([x, y, pic, label]) => `<g transform="translate(${x} ${y})"><rect class="box" x="-22" y="-20" width="44" height="40" rx="10"/><rect class="shine" x="-20" y="-18" width="40" height="17" rx="8"/><g class="glyph">${glyph[pic] || glyph.server}</g><text y="37">${t(label)}</text></g>`)}</svg>`;
   };
-  const icon = name => name ? `<img class="icon" src="img/icon-${t(name)}.webp" alt="">` : "";
+  const icon = name => name ? `<img class="icon" src="${pic(`img/icon-${t(name)}.webp`)}" alt="" decoding="async">` : "";
 
   /* ============ THE PAGES ============ */
   const extras = ["education", "certificates", "challenges", "interests"];
@@ -83,7 +94,7 @@
     background: () => `<div class="lists">${each(extras.filter(k => SITE[k]?.length), k => `<div>${icon(extraIcons[k])}<h3>${t(L[k])}</h3>
       <ul>${each(SITE[k], x => `<li><b>${t(x.title)}</b>${t(x.detail)}${x.gallery && SITE.photos?.length ? usbButton() : ""}</li>`)}</ul></div>`)}</div>`,
 
-    photos: () => `<ul class="wall">${SITE.photos.map((p, i) => `<li><button type="button" data-photo="${i}"><img src="photos/small/${t(p.file)}" alt="${t(p.alt)}" loading="lazy" decoding="async"></button></li>`).join("")}</ul>`,
+    photos: () => `<ul class="wall">${SITE.photos.map((p, i) => `<li><button type="button" data-photo="${i}"><img src="${pic(`photos/small/${t(p.file)}`)}" alt="${t(p.alt)}" loading="lazy" decoding="async"></button></li>`).join("")}</ul>`,
 
     future: () => `<p class="lead">${t(SITE.future.text)}</p><ol class="steps">${SITE.future.steps.map((s, i) =>
       `<li style="--n:${i}">${icon(s.icon)}<span>${t(s.when)}</span><h3>${t(s.title)}</h3><p>${t(s.text)}</p></li>`).join("")}</ol>`,
@@ -107,7 +118,7 @@
   };
 
   const sheet = (d, h) => `<section class="sheet gutter" style="${colours(d)}"><div class="in">
-      <div class="cap"><div class="head"><${h}>${t(L[d.page])}</${h}><p>${t(d.hint)}</p></div><div class="emblem"><img src="img/star.webp" alt="">${disc(d, "turn")}</div>
+      <div class="cap"><div class="head"><${h}>${t(L[d.page])}</${h}><p>${t(d.hint)}</p></div><div class="emblem"><img src="${pic("img/star.webp")}" alt="" decoding="async">${disc(d, "turn")}</div>
       <ul class="figures">${each(d.figures, f => `<li><b>${t(f[0])}</b><span>${t(f[1])}</span></li>`)}</ul></div>
       <div class="win"><div class="strip" aria-hidden="true"><b>${t(L[d.page])}</b><i></i></div><div class="screen">${pages[d.page]()}</div></div></div></section>`;
 
@@ -130,12 +141,12 @@
     const box = document.createElement("div"), all = SITE.photos, back = document.activeElement; let at = start;
     const arrow = (id, name, d) => `<button class="arrow" id="${id}" type="button" aria-label="${t(name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></button>`;
     box.id = "viewer"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", raw(L.photos));
-    box.innerHTML = `<div class="reel">${each(all, p => `<figure><img alt="${t(p.alt)}" decoding="async" style="--r:${p.size[0] / p.size[1]};--w:${p.size[0]}px;background-image:url(photos/small/${t(p.file)})"></figure>`)}</div>
+    box.innerHTML = `<div class="reel">${each(all, p => `<figure><img alt="${t(p.alt)}" decoding="async" style="--r:${p.size[0] / p.size[1]};--w:${p.size[0]}px;background-image:url(${pic(`photos/small/${t(p.file)}`)})"></figure>`)}</div>
       ${arrow("before", L.previousPhoto, "M15 4l-8 8 8 8")}${arrow("after", L.nextPhoto, "M9 4l8 8-8 8")}<b aria-live="polite"></b>${arrow("shut", L.close, "M5 5l14 14M19 5L5 19")}`;
     document.body.append(box); document.documentElement.classList.add("viewing");
     const reel = box.firstElementChild, shots = [...box.querySelectorAll("img")];
     const note = () => {
-      [at, at + 1, at - 1].forEach(i => { const im = shots[i]; if (im && !im.getAttribute("src")) im.src = `photos/large/${all[i].file}`; });   /* this one, then its neighbours */
+      [at, at + 1, at - 1].forEach(i => { const im = shots[i]; if (im && !im.getAttribute("src")) im.src = pic(`photos/large/${all[i].file}`); });   /* this one, then its neighbours */
       box.querySelector("b").textContent = `${at + 1} / ${all.length}`;
     };
     const turn = (n, smooth = true) => { at = (n + all.length) % all.length; note(); reel.scrollTo({ left: at * reel.clientWidth, behavior: smooth && !calm ? "smooth" : "instant" }); aim = at; };
@@ -389,9 +400,20 @@
   /* ---- the discs of the wheel ----
      Each one is a single canvas: picture + title (turning), then metal and light, then shade.
      The front disc is repainted as it turns; the others only when they have visibly moved. */
-  const load1 = src => { const im = new Image(); im.decoding = "async"; im.onload = () => { sheets = {}; }; im.src = src; return im; };
-  const photos = Object.fromEntries(DISCS.map(d => [d.page, load1(`img/disc-${d.page}.webp`)])), metal = load1("img/disc-top.webp");
-  const ready = im => im.complete && im.naturalWidth;
+  const load1 = (src, first, done) => {
+    const im = new Image(); im.decoding = "async"; im.fetchPriority = first ? "high" : "low";
+    im.onload = () => { sheets = {}; done?.(); }; im.onerror = () => fallback(im) || done?.(); im.src = pic(src); return im;
+  };
+  /* The disc shown first and the metal on top are fetched alone, so they appear as soon as possible;
+     the other discs follow right after. */
+  const front = Math.max(0, DISCS.findIndex(d => d.page === location.hash.slice(1))), photos = {};
+  let waiting = 2;
+  const rest = () => { waiting = 0; DISCS.forEach(d => photos[d.page] ||= load1(`img/disc-${d.page}.webp`)); };
+  const firstDone = () => --waiting === 0 && rest();
+  const metal = load1("img/disc-top.webp", true, firstDone);
+  photos[DISCS[front].page] = load1(`img/disc-${DISCS[front].page}.webp`, true, firstDone);
+  setTimeout(() => waiting && rest(), 2500);                            /* never wait longer than this */
+  const ready = im => im?.complete && im.naturalWidth;
   const blank = px => { const c = document.createElement("canvas"); c.width = c.height = px; return c; };
   const sheetFor = (key, px, paint) => {
     const k = key + px; if (sheets[k]) return sheets[k];
@@ -544,7 +566,7 @@
 
   const draw = () => {
     document.documentElement.lang = lang;
-    $("#brand").innerHTML = `<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6"/></svg><img src="img/mini-${t(DISCS[0].page)}.webp" alt=""><span>${t(SITE.name)}</span>`;
+    $("#brand").innerHTML = `<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6"/></svg><img src="${pic(`img/mini-${t(DISCS[0].page)}.webp`)}" alt=""><span>${t(SITE.name)}</span>`;
     $("#brand").title = raw(L.menu); $("#brand").setAttribute("aria-label", `${SITE.name}, ${raw(L.menu)}`);
     $("#links").innerHTML = each(DISCS, d => `<a href="#${t(d.page)}">${t(L[d.page])}</a>`);
     $("#role").textContent = raw(SITE.role); $("#status").textContent = raw(SITE.status);
@@ -570,4 +592,18 @@
   });
   draw();
   show(location.hash.slice(1) || "menu");
+
+  /* Once the page is ready and the browser is idle, the small pictures of the other pages are
+     fetched quietly, so opening a disc is instant. Skipped when the visitor asks to save data. */
+  const warm = () => {
+    const names = new Set(Object.values(extraIcons).concat("briefcase")), walk = v => v && typeof v === "object" && Object.entries(v).forEach(([k, x]) => k === "icon" && typeof x === "string" ? names.add(x) : walk(x));
+    walk(SITE);
+    const list = ["img/star.webp", ...DISCS.map(d => `img/mini-${d.page}.webp`), ...[...names].map(n => `img/icon-${n}.webp`)];
+    list.forEach(src => { const im = new Image(); im.fetchPriority = "low"; im.onerror = () => fallback(im); im.src = pic(src); });
+  };
+  const later = () => (self.requestIdleCallback || setTimeout)(warm, { timeout: 3000 });
+  if (!navigator.connection?.saveData) document.readyState === "complete" ? later() : addEventListener("load", later, { once: true });
+
+  /* Repeat visits: sw.js keeps pictures and fonts on the device (only on a real web address). */
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}), { once: true });
 }
