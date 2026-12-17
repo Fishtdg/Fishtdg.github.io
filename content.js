@@ -101,20 +101,25 @@ const SITE = {
         fr: "J'ai été scolarisé à l'étranger dans le système anglophone jusqu'en 2021 : les équipes internationales et la documentation en anglais me sont naturelles."
       }
     ],
-    /* soft skills: icon (team, adapt, idea, flag or any icon of the skills list), title, and a short proof */
+    /* soft skills: icon (team, adapt, idea, flag or any icon of the skills list), title,
+       text: what it means in the way you work, example: a short proof ("" to hide it) */
     softSkills: [
       { icon: "team",  title: { en: "Teamwork", fr: "Travail d'équipe" },
-        text: { en: "Built a full headquarters network with my team in 8 days, and entered CTFs in teams of 3 and 4.",
-                fr: "J'ai monté un réseau de siège complet en 8 jours avec mon équipe, et participé à des CTF en équipes de 3 et 4." } },
+        text: { en: "I work well with others. For me, that means sharing the work clearly, listening to everyone's ideas and helping when someone is stuck, so we all move forward together.",
+                fr: "Je travaille bien avec les autres. Pour moi, cela veut dire répartir clairement les tâches, écouter les idées de chacun et aider quand quelqu'un est bloqué, pour avancer tous ensemble." },
+        example: { en: "a full headquarters network built as a team in 8 days.", fr: "un réseau de siège complet monté en équipe en 8 jours." } },
       { icon: "adapt", title: { en: "Adaptability", fr: "Adaptabilité" },
-        text: { en: "Went from an English-speaking school system abroad to studying in France, then from the classroom to an operator's datacenters.",
-                fr: "Je suis passé d'un système scolaire anglophone à l'étranger aux études en France, puis des salles de cours aux datacenters d'un opérateur." } },
+        text: { en: "I settle quickly into new situations. A new country, team or tool doesn't throw me: I observe, ask questions and adjust the way I work.",
+                fr: "Je trouve vite ma place dans une situation nouvelle. Un nouveau pays, une nouvelle équipe ou un nouvel outil ne me déstabilise pas : j'observe, je pose des questions et j'adapte ma façon de travailler." },
+        example: { en: "from English-speaking schools abroad to a degree in France.", fr: "d'une scolarité anglophone à l'étranger à un BUT en France." } },
       { icon: "idea",  title: { en: "Creativity", fr: "Créativité" },
-        text: { en: "I make music, take photos, and imagined this portfolio as a games console.",
-                fr: "Je compose de la musique, je fais de la photo, et j'ai imaginé ce portfolio comme une console de jeux." } },
+        text: { en: "I love learning new things, and not only in IT. Right now I'm learning to make music, and photography is my main hobby. Both teach me to experiment, pay attention to detail and look at a problem from another angle.",
+                fr: "J'aime apprendre de nouvelles choses, et pas seulement en informatique. En ce moment, j'apprends à composer de la musique, et la photo est mon principal loisir. Les deux m'apprennent à expérimenter, à soigner les détails et à voir un problème sous un autre angle." },
+        example: { en: "this portfolio, imagined as a games console.", fr: "ce portfolio, imaginé comme une console de jeux." } },
       { icon: "flag",  title: { en: "Initiative", fr: "Initiative" },
-        text: { en: "Simulated our switching and routing before a project began, and take on CTFs solo too.",
-                fr: "J'ai simulé la commutation et le routage avant le début d'un projet, et je participe aussi à des CTF en solo." } }
+        text: { en: "I don't wait to be told everything. I like to prepare ahead, try things on my own and arrive with a first solution, then improve it with the team.",
+                fr: "Je n'attends pas qu'on me dise tout. J'aime préparer en amont, essayer par moi-même et arriver avec une première solution, puis l'améliorer avec l'équipe." },
+        example: { en: "a network simulated at home before the project even started.", fr: "un réseau simulé chez moi avant même le début du projet." } }
     ],
     facts: [
       { label: { en: "Looking for", fr: "Recherche" },  value: { en: "4-month internship", fr: "Stage de 4 mois" } },
@@ -408,6 +413,7 @@ const SITE = {
     copy:         { en: "Copy email", fr: "Copier l'e-mail" },
     copied:       { en: "Copied", fr: "Copié" },
     softSkills:   { en: "Soft skills", fr: "Savoir-être" },
+    example:      { en: "Example:", fr: "Exemple :" },
     usedIn:       { en: "Used in:", fr: "Mis en pratique :" },
     toolsUsed:    { en: "Tools", fr: "Outils" },
     nextPage:     { en: "Next:", fr: "Suite :" },

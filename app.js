@@ -58,7 +58,7 @@
   const pages = {
     about: () => `<div class="two"><div>${each(SITE.about.text, p => `<p>${t(p)}</p>`)}${raw(SITE.cv) ? `<div class="row" style="margin-top:26px">${cv("btn")}</div>` : ""}</div>
       ${facts(SITE.about.facts)}</div>
-      ${SITE.about.softSkills?.length ? `<section class="soft-skills"><h2>${t(L.softSkills)}</h2><ul>${each(SITE.about.softSkills, s => `<li>${icon(s.icon)}<h3>${t(s.title)}</h3><p>${t(s.text)}</p></li>`)}</ul></section>` : ""}`,
+      ${SITE.about.softSkills?.length ? `<section class="soft-skills"><h2>${t(L.softSkills)}</h2><ul>${each(SITE.about.softSkills, s => `<li>${icon(s.icon)}<h3>${t(s.title)}</h3><p>${t(s.text)}</p>${raw(s.example) ? `<small>${t(L.example)} ${t(s.example)}</small>` : ""}</li>`)}</ul></section>` : ""}`,
 
     experience: () => each(SITE.experience, j => `<article class="job">
       <div class="job-top">${icon("briefcase")}<div><strong>${t(j.company)}</strong><h3>${t(j.title)}</h3><span>${t(j.place)} &#8226; ${t(j.dates)}</span></div></div>
