@@ -1,5 +1,5 @@
 /* The custom hand cursor. Its size is the "cursor" line in content.js (0 turns it off).
-   The pictures are img/hand-point.png, hand-press.png and hand-grab.png: strips of 20
+   The pictures are img/hand-point.webp, hand-press.webp and hand-grab.webp: strips of 20
    small frames (34 x 34) of a hand turning around its fingertip, played one after the other.
    It only appears with a mouse: phones, tablets and pens keep their normal behaviour.
 
@@ -104,7 +104,8 @@ if (SITE.cursor) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden && here) wake(); });
   document.addEventListener("mouseleave", hide);
 
-  Promise.all(["point", "press", "grab"].map(n => { const im = strips[n] = new Image(); im.src = `img/hand-${n}.png`; return im.decode(); })).then(() => {
+  /* fetched and prepared only once the page has finished loading, and never on touch-only devices */
+  const start = () => Promise.all(["point", "press", "grab"].map(n => { const im = strips[n] = new Image(); im.src = `img/hand-${n}.webp`; return im.decode(); })).then(() => {
     bake();
     const dense = devicePixelRatio > 1 ? 2 : 1, all = Object.values(art).map(a => a[0]), most = f => Math.max(...all.map(f)) + 12;
     reach = { l: most(a => a.x), t: most(a => a.y), r: most(a => a.c.width / dense - a.x), b: most(a => a.c.height / dense - a.y) };
@@ -114,4 +115,6 @@ if (SITE.cursor) {
     rule.textContent = `@media (hover: hover) and (pointer: fine) { *, *::before, *::after { cursor: ${first} !important; } }`;
     document.head.append(rule);
   }, () => {});                                                      /* pictures missing or blocked: the normal cursor stays */
+  const idle = () => (self.requestIdleCallback || setTimeout)(start, { timeout: 1500 });
+  if (matchMedia("(any-pointer: fine)").matches) document.readyState === "complete" ? idle() : addEventListener("load", idle, { once: true });
 }
